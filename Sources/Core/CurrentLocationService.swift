@@ -73,28 +73,37 @@ final class CurrentLocationService: ObservableObject {
 }
 
 extension CurrentLocationService: CLLocationManagerDelegate {
-    func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
-        authorization = manager.authorizationStatus
-        guard isLocating else { return }
-        if manager.authorizationStatus == .authorizedWhenInUse
-            || manager.authorizationStatus == .authorizedAlways {
-            manager.requestLocation()
-        } else if manager.authorizationStatus == .denied
-            || manager.authorizationStatus == .restricted {
-            finish(nil)
+    nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        let status = manager.authorizationStatus
+        let granted = (status == .authorizedWhenInUse || status == .authorizedAlways)
+        let denied = (status == .denied || status == .restricted)
+
+        Task { @MainActor in
+            self.authorization = status
+            guard self.isLocating else { return }
+            if granted {
+                self.manager.requestLocation()
+            } else if denied {
+                self.finish(nil)
+            }
         }
     }
 
-    func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-        guard let location = locations.last else {
-            finish(nil)
-            return
+    nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+        let coordinate = locations.last.map { LatLng($0) }
+
+        Task { @MainActor in
+            if let coordinate = coordinate, coordinate.isUsable {
+                self.finish(coordinate)
+            } else {
+                self.finish(nil)
+            }
         }
-        let position = LatLng(location)
-        finish(position.isUsable ? position : nil)
     }
 
-    func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
-        finish(nil)
+    nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+        Task { @MainActor in
+            self.finish(nil)
+        }
     }
 }
