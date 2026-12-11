@@ -67,14 +67,19 @@ final class PlaceSearch: NSObject, ObservableObject, MKLocalSearchCompleterDeleg
         errorText = nil
     }
 
-    // MARK: - MKLocalSearchCompleterDelegate
+       // MARK: - MKLocalSearchCompleterDelegate
 
-    func completerDidUpdateResults(_ completer: MKLocalSearchCompleter) {
-        completions = Array(completer.results.prefix(8))
+    nonisolated func completerDidUpdateResults(_ completer: MKLocalSearchCompleter) {
+        Task { @MainActor in
+            self.completions = Array(self.completer.results.prefix(8))
+        }
     }
 
-    func completer(_ completer: MKLocalSearchCompleter, didFailWithError error: Error) {
-        errorText = error.localizedDescription
+    nonisolated func completer(_ completer: MKLocalSearchCompleter, didFailWithError error: Error) {
+        let message = error.localizedDescription
+        Task { @MainActor in
+            self.errorText = message
+        }
     }
 
     // MARK: - 解析
