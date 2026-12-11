@@ -10,22 +10,40 @@ workflows:
         script: |
           brew install xcodegen || true
           xcodegen --version
+
       - name: Generate project
         script: |
           xcodegen generate
           ls -la
+
       - name: Build unsigned
         script: |
-          set -o pipefail
+          set -euo pipefail
+          BUILD_DIR="$CM_BUILD_DIR/build"
+          rm -rf "$BUILD_DIR"
+          # -derivedDataPath 只能和 -scheme 一起用；
+          # 这里用 -target + CONFIGURATION_BUILD_DIR 固定产物路径。
           xcodebuild -project GhostRoute.xcodeproj -target GhostRoute \
-            -configuration Release -sdk iphoneos -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+            -configuration Release -sdk iphoneos \
+            CONFIGURATION_BUILD_DIR="$BUILD_DIR/Release-iphoneos" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build
+          ls -la "$BUILD_DIR/Release-iphoneos"
+
       - name: Package IPA
         script: |
-          set -e
+          set -euo pipefail
+          APP="$CM_BUILD_DIR/build/Release-iphoneos/GhostRoute.app"
+          if [ ! -d "$APP" ]; then
+            echo "APP not found: $APP"
+            find "$CM_BUILD_DIR/build" -maxdepth 4 -name "*.app" -print || true
+            exit 1
+          fi
+          rm -rf Payload
           mkdir -p Payload
-          cp -R build/Build/Products/Release-iphoneos/GhostRoute.app Payload/
+          cp -R "$APP" Payload/
           zip -qry GhostRoute-unsigned.ipa Payload
           ls -lh GhostRoute-unsigned.ipa
+
     artifacts:
-      - GhostRoute-unsigned.ipa
+      - GhostRoute-unsigned.ipa-
