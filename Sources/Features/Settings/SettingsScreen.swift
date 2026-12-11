@@ -51,7 +51,7 @@ struct SettingsScreen: View {
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .keyboardType(.numbersAndPunctuation)
-                .submitLabel(.connect)
+                .submitLabel(.go)
                 .onChange(of: companionField) { _, newValue in
                     model.settings.companionURL = newValue
                 }
