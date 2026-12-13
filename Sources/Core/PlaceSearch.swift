@@ -30,7 +30,8 @@ final class PlaceSearch: NSObject, ObservableObject, MKLocalSearchCompleterDeleg
     private lazy var completer: MKLocalSearchCompleter = {
         let completer = MKLocalSearchCompleter()
         completer.delegate = self
-        completer.resultTypes = [.address, .pointOfInterest, .physicalFeature]
+                // .physicalFeature 要 iOS 18，部署目标是 17.0
+        completer.resultTypes = [.address, .pointOfInterest]
         return completer
     }()
 
