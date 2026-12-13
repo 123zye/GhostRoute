@@ -84,6 +84,27 @@ struct SimulationSample: Codable, Sendable {
             timestamp: Date().timeIntervalSince1970
         )
     }
+
+    // CodingKeys 里的 `ts` 和属性名 `timestamp` 不一致，Codable 无法自动合成，
+    // 所以手写 encode / decode（线上 JSON 就是 lat/lon/heading/speed/ts）。
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        latitude = try container.decode(Double.self, forKey: .latitude)
+        longitude = try container.decode(Double.self, forKey: .longitude)
+        heading = try container.decodeIfPresent(Double.self, forKey: .heading) ?? 0
+        speed = try container.decodeIfPresent(Double.self, forKey: .speed) ?? 0
+        timestamp = try container.decodeIfPresent(Double.self, forKey: .ts)
+            ?? Date().timeIntervalSince1970
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(latitude, forKey: .latitude)
+        try container.encode(longitude, forKey: .longitude)
+        try container.encode(heading, forKey: .heading)
+        try container.encode(speed, forKey: .speed)
+        try container.encode(timestamp, forKey: .ts)
+    }
 }
 
 /// 收藏的地点。
