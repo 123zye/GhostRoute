@@ -9,7 +9,7 @@ import Foundation
 /// 权限只在用户点按钮时申请（`requestWhenInUseAuthorization`），拿到一次坐标就停，
 /// 不做持续定位，也不后台定位 —— 对应 Info.plist 里那句 «仅在你主动点…时读取一次»。
 @MainActor
-final class CurrentLocationService: ObservableObject {
+final class CurrentLocationService: NSObject, ObservableObject {
     @Published private(set) var isLocating = false
     @Published private(set) var authorization: CLAuthorizationStatus = .notDetermined
 
