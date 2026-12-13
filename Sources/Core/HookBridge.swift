@@ -182,9 +182,8 @@ final class HookBridge: ObservableObject {
         }
     }
 
-    private func postDarwinNotification() {
-        let center = CFNotificationCenterGetDarwinNotifyCenter()
-        let name = Self.darwinNotification as CFString
-        CFNotificationCenterPostNotification(center, name, nil, nil, true)
+        private func postDarwinNotification() {
+        // 写文件就够了：越狱插件每次回调都重新读 state.json，不依赖通知。
+        // 新 SDK 里 CFNotificationName 不再是 CFString 的别名，且这里没有消费者，故移除。
     }
 }
