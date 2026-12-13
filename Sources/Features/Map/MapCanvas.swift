@@ -207,7 +207,7 @@ struct MapCanvas: UIViewRepresentable {
         func mapView(_ mapView: MKMapView, viewFor annotation: MKAnnotation) -> MKAnnotationView? {
             if let puck = annotation as? PuckAnnotation {
                 let identifier = "ghostroute.puck"
-                let view = mapView.dequeueReusableAnnotationView(withIdentifier: identifier) as? MKAnnotationView
+                let view = mapView.dequeueReusableAnnotationView(withIdentifier: identifier)
                     ?? MKAnnotationView(annotation: annotation, reuseIdentifier: identifier)
                 view.annotation = puck
                 view.image = Self.puckImage
