@@ -18,16 +18,37 @@ workflows:
 
       - name: Build unsigned
         script: |
-          set -euo pipefail
           BUILD_DIR="$CM_BUILD_DIR/build"
+          LOG="$CM_BUILD_DIR/xcodebuild.log"
+          mkdir -p "$CM_BUILD_DIR/logs"
           rm -rf "$BUILD_DIR"
-          # -derivedDataPath 只能和 -scheme 一起用；
-          # 这里用 -target + CONFIGURATION_BUILD_DIR 固定产物路径。
-          xcodebuild -project GhostRoute.xcodeproj -target GhostRoute \
+
+          set +e
+          xcodebuild -quiet \
+            -project GhostRoute.xcodeproj -target GhostRoute \
             -configuration Release -sdk iphoneos \
             CONFIGURATION_BUILD_DIR="$BUILD_DIR/Release-iphoneos" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            build
+            build > "$LOG" 2>&1
+          CODE=$?
+          set -e
+
+          grep -E "error:" "$LOG" > "$CM_BUILD_DIR/logs/errors.txt" 2>/dev/null || true
+
+          echo "================ ERRORS (also in Artifacts -> errors.txt) ================"
+          if [ -s "$CM_BUILD_DIR/logs/errors.txt" ]; then
+            head -40 "$CM_BUILD_DIR/logs/errors.txt"
+          else
+            echo "(no lines containing 'error:')"
+            echo "---------------- tail of build log ----------------"
+            tail -40 "$LOG" || true
+          fi
+          echo "=========================================================================="
+          echo "xcodebuild exit code: $CODE"
+
+          if [ "$CODE" -ne 0 ]; then
+            exit "$CODE"
+          fi
           ls -la "$BUILD_DIR/Release-iphoneos"
 
       - name: Package IPA
@@ -36,7 +57,6 @@ workflows:
           APP="$CM_BUILD_DIR/build/Release-iphoneos/GhostRoute.app"
           if [ ! -d "$APP" ]; then
             echo "APP not found: $APP"
-            find "$CM_BUILD_DIR/build" -maxdepth 4 -name "*.app" -print || true
             exit 1
           fi
           rm -rf Payload
@@ -46,4 +66,5 @@ workflows:
           ls -lh GhostRoute-unsigned.ipa
 
     artifacts:
-      - GhostRoute-unsigned.ipa-
+      - "**/*.ipa"
+      - "**/*.log"
